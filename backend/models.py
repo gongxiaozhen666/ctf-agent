@@ -1,4 +1,4 @@
-"""Model resolution — Bedrock, Azure OpenAI, Zen, Google AI Studio."""
+"""Model resolution — Bedrock, Azure OpenAI, Zen, Google AI Studio, DeepSeek, MiniMax, GLM."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import boto3
 from pydantic_ai.models import Model
 from pydantic_ai.models.bedrock import BedrockConverseModel, BedrockModelSettings
 from pydantic_ai.models.google import GoogleModel, GoogleModelSettings
-from pydantic_ai.models.openai import OpenAIModel, OpenAIModelSettings
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.bedrock import BedrockProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -17,13 +17,12 @@ from pydantic_ai.settings import ModelSettings
 if TYPE_CHECKING:
     from backend.config import Settings
 
-# Default model specs — claude-sdk and codex providers use the new solver backends
+# Default model specs — Codex + OpenAI-compatible solvers (DeepSeek, MiniMax, GLM)
 DEFAULT_MODELS: list[str] = [
-    "claude-sdk/claude-opus-4-6/medium",
-    "claude-sdk/claude-opus-4-6/max",
     "codex/gpt-5.4",
-    "codex/gpt-5.4-mini",
-    "codex/gpt-5.3-codex",
+    "deepseek/deepseek-reasoner",
+    "minimax/MiniMax-M2.5",
+    "glm/glm-5",
 ]
 
 # Context window sizes (tokens)
@@ -35,6 +34,12 @@ CONTEXT_WINDOWS: dict[str, int] = {
     "gpt-5.3-codex": 1_000_000,
     "gpt-5.3-codex-spark": 128_000,
     "gemini-3-flash-preview": 1_000_000,
+    "deepseek-reasoner": 128_000,
+    "deepseek-chat": 128_000,
+    "MiniMax-M2.5": 200_000,
+    "MiniMax-M2.1": 200_000,
+    "glm-5": 200_000,
+    "glm-4.7": 128_000,
 }
 
 # Models that support vision
@@ -69,7 +74,7 @@ def resolve_model(spec: str, settings: Settings) -> Model:
                     provider=BedrockProvider(bedrock_client=client),
                 )
         case "azure":
-            return OpenAIModel(
+            return OpenAIChatModel(
                 model_id,
                 provider=OpenAIProvider(
                     base_url=settings.azure_openai_endpoint,
@@ -77,7 +82,7 @@ def resolve_model(spec: str, settings: Settings) -> Model:
                 ),
             )
         case "zen":
-            return OpenAIModel(
+            return OpenAIChatModel(
                 model_id,
                 provider=OpenAIProvider(
                     base_url="https://opencode.ai/zen/v1",
@@ -88,6 +93,30 @@ def resolve_model(spec: str, settings: Settings) -> Model:
             return GoogleModel(
                 model_id,
                 provider=GoogleProvider(api_key=settings.gemini_api_key),
+            )
+        case "deepseek":
+            return OpenAIChatModel(
+                model_id,
+                provider=OpenAIProvider(
+                    base_url=settings.deepseek_base_url,
+                    api_key=settings.deepseek_api_key,
+                ),
+            )
+        case "minimax":
+            return OpenAIChatModel(
+                model_id,
+                provider=OpenAIProvider(
+                    base_url=settings.minimax_base_url,
+                    api_key=settings.minimax_api_key,
+                ),
+            )
+        case "glm":
+            return OpenAIChatModel(
+                model_id,
+                provider=OpenAIProvider(
+                    base_url=settings.glm_base_url,
+                    api_key=settings.glm_api_key,
+                ),
             )
         case "claude-sdk" | "codex":
             raise ValueError(
@@ -113,8 +142,13 @@ def resolve_model_settings(spec: str) -> ModelSettings:
             # Azure/Zen use OpenAI chat completions — server-side prompt caching
             # is automatic, no explicit config needed. Set max_tokens to avoid
             # reserving the full context window.
-            return OpenAIModelSettings(
+            return OpenAIChatModelSettings(
                 max_tokens=128_000,
+            )
+        case "deepseek" | "minimax" | "glm":
+            # OpenAI-compatible APIs with conservative max_tokens to stay within provider limits
+            return OpenAIChatModelSettings(
+                max_tokens=16_384,
             )
         case "google":
             return GoogleModelSettings(

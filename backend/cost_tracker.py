@@ -19,6 +19,9 @@ PROVIDER_MAP: dict[str, str] = {
     "zen": "openai",
     "codex": "openai",
     "google": "google",
+    "deepseek": "deepseek",
+    "minimax": "minimax",
+    "glm": "zhipu",
 }
 
 # Fallback pricing for models not in genai-prices (per 1M tokens, USD)
@@ -57,6 +60,31 @@ FALLBACK_PRICING: dict[str, dict[str, float]] = {
         "input": 0.15,
         "cached_input": 0.02,
         "output": 0.60,
+    },
+    "deepseek-reasoner": {
+        "input": 0.55,
+        "cached_input": 0.14,
+        "output": 2.19,
+    },
+    "deepseek-chat": {
+        "input": 0.27,
+        "cached_input": 0.07,
+        "output": 1.10,
+    },
+    "MiniMax-M2.5": {
+        "input": 0.30,
+        "cached_input": 0.03,
+        "output": 1.20,
+    },
+    "glm-5": {
+        "input": 0.50,
+        "cached_input": 0.10,
+        "output": 2.00,
+    },
+    "glm-4.7": {
+        "input": 0.40,
+        "cached_input": 0.08,
+        "output": 1.60,
     },
 }
 
